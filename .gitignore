@@ -1,0 +1,46 @@
+## .NET / Visual Studio
+
+# Build output
+bin/
+obj/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Rider
+.idea/
+
+# MSTest
+TestResults/
+
+# Publish output
+publish/
+**/Properties/PublishProfiles/
+
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# App-specific runtime data
+*.bak
+%APPDATA%/SmartNetworkHelper/

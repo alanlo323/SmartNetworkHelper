@@ -1,0 +1,295 @@
+<Window x:Class="SmartNetworkHelper.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:SmartNetworkHelper.ViewModels"
+        xmlns:converters="clr-namespace:SmartNetworkHelper.Converters"
+        Title="SmartNetworkHelper"
+        Width="960" Height="700"
+        MinWidth="800" MinHeight="580"
+        Background="{StaticResource BackgroundBrush}"
+        Foreground="{StaticResource PrimaryTextBrush}"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <converters:BoolToColorConverter x:Key="BoolToColorConverter"/>
+        <converters:SpeedFormatConverter x:Key="SpeedFormatConverter"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+        <converters:InvertedBoolToVisibilityConverter x:Key="InvertedBoolToVisibility"/>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Toolbar -->
+            <RowDefinition Height="Auto"/>
+            <!-- Adapter Selection -->
+            <RowDefinition Height="Auto"/>
+            <!-- Status Panel -->
+            <RowDefinition Height="*"/>
+            <!-- Route Rules -->
+            <RowDefinition Height="120"/>
+            <!-- Activity Log -->
+            <RowDefinition Height="Auto"/>
+            <!-- Status Bar -->
+        </Grid.RowDefinitions>
+
+        <!-- ===== Toolbar ===== -->
+        <Border Grid.Row="0" Background="#FF252525" Padding="8,6">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Style="{StaticResource BaseButtonStyle}"
+                        Command="{Binding RefreshAdaptersCommand}"
+                        Margin="0,0,6,0"
+                        ToolTip="重新偵測網路介面卡">
+                    重新整理
+                </Button>
+                <Button Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding ApplyRoutesCommand}"
+                        Margin="0,0,6,0"
+                        ToolTip="套用路由規則到 Windows 路由表">
+                    套用路由
+                </Button>
+                <Button Style="{StaticResource DangerButtonStyle}"
+                        Command="{Binding ClearRoutesCommand}"
+                        Margin="0,0,6,0"
+                        ToolTip="移除本程式設定的所有路由">
+                    清除路由
+                </Button>
+                <Button Style="{StaticResource BaseButtonStyle}"
+                        Command="{Binding RequestAdminRestartCommand}"
+                        Margin="0,0,6,0"
+                        Visibility="{Binding IsAdminMode, Converter={StaticResource InvertedBoolToVisibility}}"
+                        ToolTip="以管理員身份重新啟動以使用路由功能">
+                    以管理員執行
+                </Button>
+
+                <!-- Busy Indicator -->
+                <TextBlock Text="處理中..."
+                           Foreground="{StaticResource WarningBrush}"
+                           VerticalAlignment="Center"
+                           Margin="12,0,0,0"
+                           Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ===== Adapter Selection ===== -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Margin="8,6,8,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Wired Adapter -->
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="有線網路（公司內網）" Style="{StaticResource SectionHeaderStyle}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding WiredAdapters}"
+                                  SelectedItem="{Binding SelectedWiredAdapter}"
+                                  DisplayMemberPath="Name"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <Ellipse Width="10" Height="10"
+                                     Fill="{Binding SelectedWiredAdapter.IsConnected, Converter={StaticResource BoolToColorConverter}}"
+                                     Margin="0,0,4,0"/>
+                            <TextBlock Text="{Binding SelectedWiredAdapter.IpAddress}"
+                                       Style="{StaticResource ValueStyle}"
+                                       FontSize="12"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Wireless Adapter -->
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="無線網路（外部網際網路）" Style="{StaticResource SectionHeaderStyle}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding WirelessAdapters}"
+                                  SelectedItem="{Binding SelectedWirelessAdapter}"
+                                  DisplayMemberPath="Name"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <Ellipse Width="10" Height="10"
+                                     Fill="{Binding SelectedWirelessAdapter.IsConnected, Converter={StaticResource BoolToColorConverter}}"
+                                     Margin="0,0,4,0"/>
+                            <TextBlock Text="{Binding SelectedWirelessAdapter.IpAddress}"
+                                       Style="{StaticResource ValueStyle}"
+                                       FontSize="12"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== Status Panel (Dual Column) ===== -->
+        <Grid Grid.Row="2" Margin="8,6,8,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Wired Status Card -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Ellipse Width="12" Height="12"
+                                 Fill="{Binding WiredStatus.IsConnected, Converter={StaticResource BoolToColorConverter}}"
+                                 Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="有線網路" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{StaticResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding WiredStatus.ConnectionStatusText}"
+                                   Foreground="{StaticResource SecondaryTextBrush}"
+                                   FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="IP 位址：" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding WiredStatus.IpAddress, FallbackValue='--'}" Style="{StaticResource ValueStyle}"/>
+                </Grid>
+            </Border>
+
+            <!-- Wireless Status Card -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Ellipse Width="12" Height="12"
+                                 Fill="{Binding WirelessStatus.IsConnected, Converter={StaticResource BoolToColorConverter}}"
+                                 Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="無線網路" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{StaticResource PrimaryTextBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding WirelessStatus.ConnectionStatusText}"
+                                   Foreground="{StaticResource SecondaryTextBrush}"
+                                   FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="IP 位址：" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding WirelessStatus.IpAddress, FallbackValue='--'}" Style="{StaticResource ValueStyle}"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== Route Rules ===== -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="8,6,8,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header with Buttons -->
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock Text="路由規則管理" Style="{StaticResource SectionHeaderStyle}"
+                               VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource BaseButtonStyle}"
+                                Command="{Binding AddRouteRuleCommand}"
+                                Padding="10,4"
+                                Margin="0,0,4,0">
+                            + 新增規則
+                        </Button>
+                        <Button Style="{StaticResource DangerButtonStyle}"
+                                Command="{Binding DeleteRouteRuleCommand}"
+                                CommandParameter="{Binding ElementName=RouteGrid, Path=SelectedItem}"
+                                Padding="10,4">
+                            刪除選取
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- DataGrid -->
+                <DataGrid Grid.Row="1" x:Name="RouteGrid"
+                          ItemsSource="{Binding RouteRules}"
+                          Background="{StaticResource SurfaceBrush}"
+                          RowHeight="32">
+                    <DataGrid.Columns>
+                        <DataGridCheckBoxColumn Header="啟用" Binding="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}" Width="50"/>
+                        <DataGridTextColumn Header="說明" Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="目標網路" Binding="{Binding DestinationNetwork, UpdateSourceTrigger=PropertyChanged}" Width="140"/>
+                        <DataGridTextColumn Header="子網路遮罩" Binding="{Binding SubnetMask, UpdateSourceTrigger=PropertyChanged}" Width="140"/>
+                        <DataGridTextColumn Header="閘道（留空=自動）" Binding="{Binding Gateway, UpdateSourceTrigger=PropertyChanged}" Width="160"/>
+                        <DataGridTextColumn Header="類型" Binding="{Binding RouteTypeDisplayName, Mode=OneWay}" Width="60" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Metric" Binding="{Binding Metric, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
+        <!-- ===== Activity Log ===== -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorderStyle}" Margin="8,6,8,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="操作記錄" Style="{StaticResource SectionHeaderStyle}"/>
+                <ListBox Grid.Row="1" ItemsSource="{Binding ActivityLog}" BorderThickness="0"
+                         Background="Transparent" Padding="0"/>
+            </Grid>
+        </Border>
+
+        <!-- ===== Status Bar ===== -->
+        <StatusBar Grid.Row="5" Background="#FF252525" Foreground="{StaticResource SecondaryTextBrush}">
+            <StatusBarItem>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8"
+                             Fill="{Binding IsMonitoring, Converter={StaticResource BoolToColorConverter}}"
+                             Margin="0,0,4,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="監控中" VerticalAlignment="Center"
+                               Visibility="{Binding IsMonitoring, Converter={StaticResource BoolToVisibility}}"/>
+                    <TextBlock Text="已停止" VerticalAlignment="Center"
+                               Visibility="{Binding IsMonitoring, Converter={StaticResource InvertedBoolToVisibility}}"/>
+                </StackPanel>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusMessage}"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="管理員模式："/>
+                    <TextBlock Text="✓" Foreground="{StaticResource ConnectedBrush}"
+                               Visibility="{Binding IsAdminMode, Converter={StaticResource BoolToVisibility}}"/>
+                    <TextBlock Text="✗" Foreground="{StaticResource DisconnectedBrush}"
+                               Visibility="{Binding IsAdminMode, Converter={StaticResource InvertedBoolToVisibility}}"/>
+                    <TextBlock Text="  上次更新："/>
+                    <TextBlock Text="{Binding LastUpdated, StringFormat=HH:mm:ss}"/>
+                </StackPanel>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
